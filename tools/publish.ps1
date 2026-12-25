@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   一键把本目录整理成 Git 仓库并发布到 GitHub。
 .DESCRIPTION
@@ -29,7 +29,7 @@ $login = $user.login
 Write-Host ("已认证为: " + $login)
 
 # 把词典地址里的 OWNER 占位符换成真实用户名，实现「词典热更新」闭环
-foreach ($f in @('src\main-hook.js', 'tools\install.ps1', 'README.md')) {
+foreach ($f in @('src\injector.mjs', 'tools\install.ps1', 'README.md')) {
   $p = Join-Path $Root $f
   if (Test-Path -LiteralPath $p) {
     $content = Get-Content -LiteralPath $p -Raw -Encoding UTF8
@@ -46,7 +46,7 @@ if (-not $exists) {
   Write-Host ("创建仓库 " + $login + '/' + $Repo + ' …')
   $body = @{
     name        = $Repo
-    description = 'GitHub Desktop 中文汉化补丁：启动层注入 + 远程词典热更新，客户端升级不失效'
+    description = 'GitHub Desktop 中文补丁：CDP 注入 + 远程词典热更新，客户端升级不失效'
     private     = [bool]$Private
     has_issues  = $true
   } | ConvertTo-Json
@@ -62,7 +62,7 @@ try {
   if (-not (git config user.name)) { git config user.name $login }
   git add -A
   $status = git status --porcelain
-  if ($status) { git commit -m 'feat: GitHub Desktop 中文补丁（启动注入 + 远程词典热更新）' | Out-Null }
+  if ($status) { git commit -m 'feat: GitHub Desktop 中文补丁（CDP 注入 + 远程词典热更新）' | Out-Null }
   $null = git remote remove origin 2>$null
   git remote add origin "https://github.com/$login/$Repo.git"
   $branch = (git rev-parse --abbrev-ref HEAD).Trim()

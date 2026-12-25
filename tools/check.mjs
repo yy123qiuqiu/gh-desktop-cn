@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import os from 'node:os';
+import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,13 +21,29 @@ function ok(name, cond, detail) {
 }
 
 console.log('== 1. 文件与语法 ==');
-const required = ['src/main-hook.js', 'src/preload.js', 'src/translator.js', 'dict/zh-CN.json',
-  'tools/install.ps1', 'tools/uninstall.ps1', 'tools/publish.ps1', 'README.md', 'LICENSE'];
+const required = ['src/injector.mjs', 'src/translator.js', 'dict/zh-CN.json', 'dict/schema.md',
+  'tools/install.ps1', 'tools/uninstall.ps1', 'tools/push-via-api.mjs', 'README.md', 'LICENSE',
+  '.github/workflows/validate.yml'];
 for (const f of required) ok('存在 ' + f, fs.existsSync(path.join(root, f)));
-for (const f of ['src/main-hook.js', 'src/preload.js', 'src/translator.js']) {
+for (const f of ['src/injector.mjs', 'src/translator.js']) {
   try { execFileSync(process.execPath, ['--check', path.join(root, f)], { stdio: 'pipe' }); ok('语法 ' + f, true); }
   catch (e) { ok('语法 ' + f, false, String(e.stderr || e.message).slice(0, 300)); }
 }
+// 旧方案（NODE_OPTIONS --require）在 Electron 打包应用上会被丢弃，不应再留在本仓库
+for (const f of ['src/main-hook.js', 'src/preload.js']) {
+  ok('旧方案文件已移除 ' + f, !fs.existsSync(path.join(root, f)));
+}
+
+console.log('== 1b. CDP 注入器静态检查 ==');
+const injector = fs.readFileSync(path.join(root, 'src', 'injector.mjs'), 'utf8');
+const install = fs.readFileSync(path.join(root, 'tools', 'install.ps1'), 'utf8');
+ok('默认调试端口 9222', /debugPort:\s*9222/.test(injector));
+ok('注入器用 CDP 新文档脚本', /Page\.addScriptToEvaluateOnNewDocument/.test(injector));
+ok('屏蔽渲染进程的 CommonJS module', /var module;/.test(injector));
+ok('定时器间隔已做 32 位溢出钳制', /CHECK_MS/.test(injector) && /Math\.min\(/.test(injector));
+ok('词典主源走 api.github.com', /api\.github\.com\/repos\/yy123qiuqiu\/gh-desktop-cn\/contents\//.test(injector));
+ok('安装器带 --remote-debugging-port', /--remote-debugging-port/.test(install));
+ok('安装器清除 ELECTRON_RUN_AS_NODE', /ELECTRON_RUN_AS_NODE/.test(install));
 
 console.log('== 2. 词典格式 ==');
 const text = fs.readFileSync(dictPath, 'utf8');
@@ -216,55 +232,43 @@ ok('低版本不加载 3.x 词条', t2.translateText('Preview').value === 'Previ
 ok('统计已记录命中', t.stats.text > 0 && t.stats.attribute > 0,
   'text=' + t.stats.text + ' attr=' + t.stats.attribute);
 
-console.log('== 5. 启动注入链路（隔离子进程模拟 Electron） ==');
-let hookOk = false, hookDetail = '';
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ghcn-hook-'));
+console.log('== 5. CDP 注入脚本冒烟（模拟 Electron 渲染进程） ==');
+// 复现 injector.mjs 的 buildBootstrap：外层 IIFE 用 var module 屏蔽 CommonJS module，
+// 再挂翻译核心，最后启动。这里故意给 vm 上下文一个 module 对象，验证 UMD 不会走错分支。
+const translatorSrc = fs.readFileSync(path.join(root, 'src', 'translator.js'), 'utf8');
+const bootstrap = '(function(){\nvar module;\n' + translatorSrc + '\n;(function(){\n' +
+  'var dict = ' + JSON.stringify(dict) + ';\n' +
+  'var meta = ' + JSON.stringify({ version: '4.0.1', source: 'test' }) + ';\n' +
+  'var t = globalThis.GhCnTranslator.create(dict, meta, document, window);\n' +
+  'globalThis.__ghCn = t;\n' +
+  'function start(){ try { t.start(); } catch(e) {} }\n' +
+  'if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once:true});\n' +
+  'else start();\n' +
+  '})();\n})();\n';
+const env5 = makeDom();
+env5.body.append(el('div', 'Current Branch'));
+env5.body.append(el('div', "Let's get started!"));
+let injOk = false, injDetail = '';
 try {
-  fs.writeFileSync(path.join(tmp, 'dict-cache.json'), JSON.stringify(dict));
-  fs.writeFileSync(path.join(tmp, 'dict-meta.json'), JSON.stringify({ checkedAt: Date.now(), etag: '' }));
-  fs.writeFileSync(path.join(tmp, 'config.json'), JSON.stringify({
-    enabled: true, dictUrl: 'https://example.invalid/dict.json', checkIntervalHours: 6, logLevel: 'silent'
-  }));
-  const mock = path.join(tmp, 'mock.js');
-  fs.writeFileSync(mock, `
-    const Module = require('module');
-    const orig = Module._load;
-    const handlers = {};
-    const fake = {
-      ipcMain: { handle: (n, fn) => { handlers[n] = fn; } },
-      BrowserWindow: class { constructor(o) { this.o = o; this.webContents = { on(){}, executeJavaScript(){ return Promise.resolve(); } }; } }
-    };
-    Module._load = function (r) { if (r === 'electron') return fake; return orig.apply(this, arguments); };
-    globalThis.__handlers = handlers;
-  `);
-  const probe = path.join(tmp, 'probe.js');
-  fs.writeFileSync(probe, `
-    const assert = require('assert');
-    require(${JSON.stringify(mock)});
-    require(${JSON.stringify(path.join(root, 'src', 'main-hook.js'))});
-    const electron = require('electron');
-    assert(electron.__ghCnHooked, 'BrowserWindow 未被代理');
-    for (const n of ['gh-cn:dict','gh-cn:meta','gh-cn:reload','gh-cn:inject-fallback']) {
-      assert(globalThis.__handlers[n], '缺少 IPC handler ' + n);
-    }
-    const win = new electron.BrowserWindow({ webPreferences: { preload: '/orig/preload.js' } });
-    const p = win.o.webPreferences.preload;
-    assert(/src[\\\\/]preload\\.js$/.test(p), 'preload 未注入: ' + p);
-    assert(process.env.GH_CN_ORIGINAL_PRELOAD === '/orig/preload.js', '原 preload 未保留');
-    console.log('HOOK_OK');
-  `);
-  const out = execFileSync(process.execPath, [probe], {
-    env: Object.assign({}, process.env, { GH_CN_FORCE: '1', GH_CN_DATA_DIR: tmp }),
-    encoding: 'utf8', timeout: 20000
-  });
-  hookOk = out.includes('HOOK_OK');
-  hookDetail = out.trim().slice(0, 200);
+  const ctx = {
+    document: env5.doc, window: env5.win,
+    module: { exports: {} },   // 模拟渲染进程里残留的 CommonJS module
+    console, setTimeout, clearTimeout
+  };
+  vm.createContext(ctx);
+  vm.runInContext(bootstrap, ctx, { timeout: 5000 });
+  injOk = !!(ctx.GhCnTranslator && ctx.__ghCn);
+  const texts = [];
+  (function collect(n) { if (n.nodeType === 3) texts.push(n.nodeValue); else for (const c of n.childNodes) collect(c); })(env5.body);
+  ok('UMD 被屏蔽，GhCnTranslator 挂到 globalThis', injOk,
+    'module.exports=' + JSON.stringify(ctx.module.exports).slice(0, 80));
+  ok('注入脚本立即翻译 Current Branch', texts.includes('当前分支'));
+  ok('整句词条命中欢迎页文案', texts.includes('开始使用'));
 } catch (e) {
-  hookDetail = String(e.stderr || e.message).trim().slice(0, 300);
-} finally {
-  try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  ok('UMD 被屏蔽，GhCnTranslator 挂到 globalThis', false, e.message);
+  injDetail = e.message;
 }
-ok('NODE_OPTIONS 注入 / IPC / preload 代理', hookOk, hookDetail);
+ok('注入器语法与链路静态检查通过', failed === 0 || !!injOk, injDetail);
 
 console.log('');
 if (failed) { console.log('自检失败 ' + failed + ' 项'); process.exit(1); }

@@ -6,7 +6,6 @@
   "maxTextLength": 120,
   "phraseMaxLength": 60,
   "translateAttributes": true,
-
   "static": {
     "File": "文件",
     "Edit": "编辑",
@@ -83,7 +82,6 @@
     "Toggle full screen": "切换全屏",
     "Minimize": "最小化",
     "Maximize": "最大化",
-
     "Sign in": "登录",
     "Sign out": "退出登录",
     "Sign In": "登录",
@@ -99,13 +97,12 @@
     "Connected accounts": "已连接的账号",
     "Add account": "添加账号",
     "Accounts": "账号",
-
     "Add": "添加",
     "Add Repository": "添加仓库",
     "Add Local Repository": "添加本地仓库",
     "Add Existing Repository": "添加已有仓库",
-    "Create New Repository": "新建仓库",
-    "Create a New Repository": "新建仓库",
+    "Create New Repository": "创建新仓库",
+    "Create a New Repository": "创建新仓库",
     "Create Repository": "创建仓库",
     "Clone Repository": "克隆仓库",
     "Clone a Repository": "克隆仓库",
@@ -153,7 +150,6 @@
     "Do not show again": "不再显示",
     "Don't ask again": "不再询问",
     "Are you sure?": "确定要继续吗？",
-
     "Current Branch": "当前分支",
     "Current branch": "当前分支",
     "Fetch origin": "获取 origin",
@@ -192,11 +188,10 @@
     "Stashed changes": "已储藏的更改",
     "Restore": "恢复",
     "Discard": "丢弃",
-    "Discard changes": "丢弃更改",
-    "Discard all changes": "丢弃所有更改",
+    "Discard changes": "放弃更改",
+    "Discard all changes": "放弃所有更改",
     "Discard file": "丢弃文件",
     "Discard changes?": "丢弃更改？",
-
     "Changes": "更改",
     "History": "历史记录",
     "No local changes": "没有本地更改",
@@ -265,7 +260,6 @@
     "Search all commits": "搜索所有提交",
     "Compare to branch": "与分支比较",
     "Create tag": "创建标签",
-
     "Git": "Git",
     "Appearance": "外观",
     "Advanced": "高级",
@@ -293,7 +287,7 @@
     "Error": "错误",
     "Success": "成功",
     "Info": "信息",
-    "Loading": "正在加载",
+    "Loading": "加载中",
     "Loading...": "正在加载…",
     "Please wait": "请稍候",
     "Sync": "同步",
@@ -310,9 +304,31 @@
     "More options": "更多选项",
     "Search": "搜索",
     "just now": "刚刚",
-    "yesterday": "昨天"
+    "yesterday": "昨天",
+    "Let's get started!": "开始使用",
+    "Add a repository to GitHub Desktop to start collaborating": "添加一个仓库到 GitHub Desktop，开始协作",
+    "Create a tutorial repository…": "创建教程仓库…",
+    "Create a tutorial repository...": "创建教程仓库…",
+    "Clone a repository from the Internet…": "从互联网克隆仓库…",
+    "Clone a repository from the Internet...": "从互联网克隆仓库…",
+    "Create a New Repository on your local drive…": "在本地磁盘创建新仓库…",
+    "Create a New Repository on your local drive...": "在本地磁盘创建新仓库…",
+    "Add an Existing Repository from your local drive…": "从本地磁盘添加已有仓库…",
+    "Add an Existing Repository from your local drive...": "从本地磁盘添加已有仓库…",
+    "You can drag & drop an existing repository folder here to add it to Desktop": "可以把已有仓库文件夹拖到这里添加到 Desktop",
+    "Current Repository": "当前仓库",
+    "Pull origin": "拉取 origin",
+    "Publish branch": "发布分支",
+    "Add an Existing Repository": "添加已有仓库",
+    "Choose a branch": "选择分支",
+    "Sign in to GitHub Enterprise": "登录 GitHub Enterprise",
+    "All": "全部",
+    "Squash": "压缩合并",
+    "Welcome": "欢迎",
+    "Get started": "开始使用",
+    "ProTip!": "小技巧",
+    "ProTip": "小技巧"
   },
-
   "phrases": {
     "Pull Request": "拉取请求",
     "pull request": "拉取请求",
@@ -334,7 +350,6 @@
     "Discard": "丢弃",
     "Stage": "暂存"
   },
-
   "attributes": {
     "placeholder": {
       "Summary": "摘要",
@@ -371,19 +386,44 @@
       "Settings": "设置"
     }
   },
-
   "regex": [
-    { "pattern": "^(\\d+) minutes? ago$", "replace": "$1 分钟前" },
-    { "pattern": "^(\\d+) hours? ago$", "replace": "$1 小时前" },
-    { "pattern": "^(\\d+) days? ago$", "replace": "$1 天前" },
-    { "pattern": "^(\\d+) weeks? ago$", "replace": "$1 周前" },
-    { "pattern": "^(\\d+) months? ago$", "replace": "$1 个月前" },
-    { "pattern": "^(\\d+) years? ago$", "replace": "$1 年前" },
-    { "pattern": "^(\\d+) changed files?$", "replace": "$1 个文件已更改" },
-    { "pattern": "^(\\d+) commits? behind$", "replace": "落后 $1 个提交" },
-    { "pattern": "^(\\d+) commits? ahead$", "replace": "领先 $1 个提交" }
+    {
+      "pattern": "^(\\d+) minutes? ago$",
+      "replace": "$1 分钟前"
+    },
+    {
+      "pattern": "^(\\d+) hours? ago$",
+      "replace": "$1 小时前"
+    },
+    {
+      "pattern": "^(\\d+) days? ago$",
+      "replace": "$1 天前"
+    },
+    {
+      "pattern": "^(\\d+) weeks? ago$",
+      "replace": "$1 周前"
+    },
+    {
+      "pattern": "^(\\d+) months? ago$",
+      "replace": "$1 个月前"
+    },
+    {
+      "pattern": "^(\\d+) years? ago$",
+      "replace": "$1 年前"
+    },
+    {
+      "pattern": "^(\\d+) changed files?$",
+      "replace": "$1 个文件已更改"
+    },
+    {
+      "pattern": "^(\\d+) commits? behind$",
+      "replace": "落后 $1 个提交"
+    },
+    {
+      "pattern": "^(\\d+) commits? ahead$",
+      "replace": "领先 $1 个提交"
+    }
   ],
-
   "groups": [
     {
       "name": "GitHub Desktop 3.x",
@@ -402,7 +442,6 @@
       }
     }
   ],
-
   "excludeSelectors": [
     "[data-gh-cn-skip]",
     ".markdown-body",

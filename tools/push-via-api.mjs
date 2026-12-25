@@ -78,7 +78,7 @@ async function main() {
     try {
       await api('POST', '/user/repos', cfg.token, {
         name: cfg.repo, private: cfg.private, auto_init: false,
-        description: 'GitHub 桌面软件中文补丁：远程词典热更新，客户端升级不失效'
+        description: 'GitHub Desktop 中文补丁：CDP 注入 + 远程词典热更新，客户端升级不失效'
       });
       console.log('已创建仓库 ' + cfg.owner + '/' + cfg.repo);
     } catch (e) {
@@ -158,7 +158,7 @@ async function main() {
   })();
 
   const commitBody = {
-    message: parentSha ? 'chore: 同步本地中文补丁仓库' : 'feat: GitHub 桌面软件中文补丁（启动注入 + 远程词典热更新）',
+    message: parentSha ? 'chore: 同步本地中文补丁仓库' : 'feat: GitHub Desktop 中文补丁（CDP 注入 + 远程词典热更新）',
     tree: treeRes.data.sha
   };
   if (parentSha) commitBody.parents = [parentSha];

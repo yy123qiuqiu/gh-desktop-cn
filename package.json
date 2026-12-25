@@ -1,15 +1,15 @@
 {
   "name": "gh-desktop-cn",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "GitHub Desktop 中文补丁：启动层注入 + 远程词典热更新，客户端升级不失效",
+  "description": "GitHub Desktop 中文补丁：CDP 注入 + 远程词典热更新，客户端升级不失效",
   "license": "MIT",
   "scripts": {
     "test": "node tools/check.mjs",
     "check": "node tools/check.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "keywords": [
     "github-desktop",
@@ -17,6 +17,7 @@
     "i18n",
     "localization",
     "electron",
+    "cdp",
     "patch"
   ]
 }
