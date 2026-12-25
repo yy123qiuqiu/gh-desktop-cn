@@ -1,6 +1,8 @@
 node_modules/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
 dict-cache.json
 dict-meta.json
-config.json
-*.log
-.DS_Store
+config.local.json
