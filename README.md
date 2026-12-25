@@ -132,11 +132,11 @@ powershell -ExecutionPolicy Bypass -File .\tools\uninstall.ps1
 }
 ```
 
-匹配优先级是**精确词条 → 短语 → 正则**，且含中文的文本不再处理。所以长句必须写成整句词条：只靠 `phrases` 会把 `Clone a repository from the Internet…` 改成半中半英的「克隆 a repository from the Internet…」，之后就再也不会被翻译。0.2.0 的词典补了欢迎页等整句词条，共 321 条静态词条。
+匹配优先级是**精确词条 → 正则**，且含中文的文本不再处理。局部短语替换默认关闭（`allowPartialPhrases: false`），避免把 `Clone a repository…` 改成半中半英的「克隆 a repository…」；动态文案用正则、多节点拼接的界面文案由翻译器按整段合并查词典。当前词典共 1190 条静态词条、48 条正则规则，覆盖菜单栏、选项各标签页、克隆/新建仓库、分支与仓库下拉、关于窗口等二级界面的按钮与文案。
 
 新增词条的流程：改 JSON → `node tools/check.mjs` → push。客户端最多 6 小时后自动生效，无需用户做任何操作。
 
-**有意不做的事**：不翻译仓库名、用户名、分支名、提交信息、代码、评论、README；不整页机翻；不拦截网络请求；不读取凭据；不上报任何统计。词典里 `maxTextLength`（120）和 `phraseMaxLength`（60）就是为了防止长文本被误改。觉得某处不该翻，往 `excludeSelectors` 加一条选择器即可，同样是改词典、不用发版。
+**有意不做的事**：不翻译仓库名、用户名、分支名、提交信息、代码、评论、README；不整页机翻；不拦截网络请求；不读取凭据；不上报任何统计。词典里 `maxTextLength`（400）和 `phraseMaxLength`（60）就是为了防止长文本被误改。觉得某处不该翻，往 `excludeSelectors` 加一条选择器即可，同样是改词典、不用发版。
 
 ---
 

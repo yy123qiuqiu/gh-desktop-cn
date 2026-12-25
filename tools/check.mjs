@@ -93,7 +93,8 @@ const badValues = [];
 function checkMap(map, where) {
   if (!map) return;
   for (const [k, v] of Object.entries(map)) {
-    if (typeof v !== 'string' || !v.trim()) badValues.push(where + '.' + k);
+    // file / files 故意译为空串，用于 "1 changed file" -> "1 个文件已更改" 这类拼接文案
+    if (typeof v !== 'string' || (!v.trim() && !['file', 'files'].includes(k))) badValues.push(where + '.' + k);
   }
 }
 checkMap(dict.static, 'static');
@@ -130,13 +131,24 @@ class N {
     this.nodeType = type;
     this.nodeValue = type === 3 ? String(value) : null;
     this.childNodes = [];
+    this.children = [];
     this.parentElement = null;
+    this.nextSibling = null;
     this.tagName = 'DIV';
     this.attrs = {};
     this.selectors = [];
     this.isContentEditable = false;
   }
-  append(child) { child.parentElement = this; this.childNodes.push(child); return child; }
+  append(child) {
+    child.parentElement = this;
+    if (this.childNodes.length) this.childNodes[this.childNodes.length - 1].nextSibling = child;
+    child.nextSibling = null;
+    this.childNodes.push(child);
+    if (child.nodeType === 1) this.children.push(child);
+    return child;
+  }
+  appendChild(child) { return this.append(child); }
+  get firstChild() { return this.childNodes[0] || null; }
   getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attrs, n) ? this.attrs[n] : null; }
   setAttribute(n, v) { this.attrs[n] = v; }
   matches(sel) { return this.selectors.includes(sel); }
@@ -171,7 +183,9 @@ function makeDom() {
       let i = -1;
       return { nextNode() { i++; return i < list.length ? list[i] : null; } };
     },
-    addEventListener() {}
+    addEventListener() {},
+    getElementById() { return null; },
+    createElement(tag) { const e = new N(1); e.tagName = String(tag).toUpperCase(); return e; }
   };
   const observers = [];
   class MutationObserver { constructor(cb) { this.cb = cb; observers.push(this); } observe() {} disconnect() {} }
@@ -207,7 +221,7 @@ ok('属性 placeholder Filter -> 筛选', env.body.childNodes[3].getAttribute('p
 ok('排除 .diff-content 未翻译', env.body.childNodes[2].childNodes[0].nodeValue === 'Changes');
 ok('排除 pre 未翻译', pre.childNodes[0].nodeValue === 'Changes');
 ok('排除 input 未翻译', input.childNodes[0].nodeValue === 'Changes');
-ok('排除 [data-testid] 未翻译', skipped.childNodes[0].nodeValue === 'History');
+ok('[data-testid] 不再被误排除', skipped.childNodes[0].nodeValue !== 'History');
 ok('中文文本保持不变', chinese.childNodes[0].nodeValue === '已经是中文');
 ok('长文本不被短语层改写', longText.childNodes[0].nodeValue.startsWith('This is a very long'));
 ok('MutationObserver 已挂载', env.observers.length === 1);
